@@ -368,6 +368,63 @@ with open(sys.argv[2], "w") as log:
                     self.assertTrue(actual["DXVK_CONFIG"].endswith(environment["DXVK_CONFIG"]))
                     self.assertEqual(execute.call_args.args[1][-2:], ["-job-worker-count", "3"])
 
+    def launch_windows_game(self, game, extra=None, audio=None):
+        runtime = game.parent
+        platform = runtime / "steamrt4_platform_test"
+        platform.mkdir(exist_ok=True)
+        (platform / "usr-mtree.txt.gz").touch()
+        command = ["helper", str(runtime / "_v2-entry-point"), "--", "/Proton/proton",
+                   "waitforexitandrun", str(game / "Game.exe")]
+        environment = {"SteamAppId": "1533390", "STEAM_COMPAT_INSTALL_PATH": str(game), **(extra or {})}
+        with patch.object(launcher.sys, "argv", command), patch.dict(os.environ, environment, clear=True), \
+             patch.object(launcher, "prepare_platform", return_value=platform / "files"), \
+             patch.object(launcher.os, "open", return_value=50), patch.object(launcher.os, "dup2"), \
+             patch.object(launcher.os, "close"), patch.object(launcher.os, "execve") as execute, \
+             patch.object(launcher, "release_streaming_audio", side_effect=audio) as release:
+            launcher.main()
+        return execute.call_args.args[1], execute.call_args.args[2], release
+
+    def test_unlisted_vr_games_share_defaults_without_changing_their_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder) / "game"
+            plugin = game / "Game_Data/Plugins/x86_64/UnityOpenXR.dll"
+            plugin.parent.mkdir(parents=True)
+            plugin.write_bytes(b"plugin")
+            (game / "Game_Data/globalgamemanagers").write_bytes(b"settings")
+            before = {path: path.read_bytes() for path in game.rglob("*") if path.is_file()}
+            arguments, env, release = self.launch_windows_game(game, {"DXVK_CONFIG": "dxgi.maxFrameRate = 24"})
+            release.assert_called_once()
+            self.assertEqual(arguments[-2:], ["-job-worker-count", "3"])
+            self.assertEqual(env["MALLOC_ARENA_MAX"], "2")
+            self.assertTrue(env["DXVK_CONFIG"].endswith("dxgi.maxFrameRate = 24"))
+            self.assertIn("UnityCrashHandler64.exe=d", env["WINEDLLOVERRIDES"])
+            self.assertEqual({path: path.read_bytes() for path in game.rglob("*") if path.is_file()}, before)
+            # A stuck audio handover must not strand SteamVR on "Up next".
+            arguments, _, _ = self.launch_windows_game(game, audio=RuntimeError("audio busy"))
+            self.assertEqual(arguments[1], "/Proton/proton")
+            arguments, env, release = self.launch_windows_game(game, {"STEARLIGHT_QUEST_GAME_PROFILE": "0"})
+            release.assert_not_called()
+            self.assertNotIn("-job-worker-count", arguments)
+            self.assertNotIn("WINEDLLOVERRIDES", env)
+
+    def test_flat_games_do_not_receive_vr_defaults(self):
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder) / "game"
+            (game / "Game_Data/Plugins/x86_64").mkdir(parents=True)
+            (game / "Game_Data/Plugins/x86_64/steam_api64.dll").touch()
+            _, env, release = self.launch_windows_game(game)
+            release.assert_not_called()
+            self.assertNotIn("WINEDLLOVERRIDES", env)
+
+    def test_proton_uses_steamvr_openxr_runtime_unless_overridden(self):
+        runtime = "/opt/steamvr/steamxr_linuxarm64.json"
+        with patch.object(Path, "is_file", return_value=True):
+            self.assertEqual(launcher.launch_environment(Path("/runtime"), {})["XR_RUNTIME_JSON"], runtime)
+            chosen = launcher.launch_environment(Path("/runtime"), {"XR_RUNTIME_JSON": "/custom.json"})
+            self.assertEqual(chosen["XR_RUNTIME_JSON"], "/custom.json")
+        with patch.object(Path, "is_file", return_value=False):
+            self.assertNotIn("XR_RUNTIME_JSON", launcher.launch_environment(Path("/runtime"), {}))
+
     def test_migrated_proot_alias_retargets_current_canonical_file(self):
         with tempfile.TemporaryDirectory() as folder:
             platform = Path(folder)

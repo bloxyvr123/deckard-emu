@@ -343,6 +343,14 @@ Explicit `RENPY_RENDERER` and `SDL_DYNAMIC_API` values are preserved;
 `STEARLIGHT_QUEST_GAME_PROFILE=0` disables these profiles. Z.A.T.O. remains
 slow in menus and transitions on Quest 2.
 
+Windows VR games without their own profile share process, allocator and shader
+compiler defaults, and use SteamVR's OpenXR runtime. Their files are not modified.
+`STEARLIGHT_QUEST_GAME_PROFILE=0` disables the shared defaults. Each launch
+appends to `files/tmp/quest-proton-APPID.log`; if that file is missing, Steam did
+not use Proton. Games with both Windows and Android builds, such as Gorilla Tag,
+need an ARM64 Proton version selected under **Properties > Compatibility**.
+Gorilla Tag itself has not been verified on a headset.
+
 Local Frame Android games are not supported yet. Steam launches VRChat's
 ARM64 APK through Lepton. Its Android container needs private namespaces and
 Binder services unavailable to the Quest app's unprivileged PRoot session.

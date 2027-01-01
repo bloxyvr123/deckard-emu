@@ -21,12 +21,14 @@ static int quest_watch_step(void) {
     if (descriptor < 0) descriptor = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
     if (descriptor < 0) { perror("Store UI watch"); return -1; }
     const char *directories[] = {"/opt/steam/steamui", "/opt/steam/steamrtarm64", "/opt/steam",
-        "/opt/steam/steamapps/common", "/opt/steam/steamapps/common/FEX-Emu"};
-    static int watches[] = {-1, -1, -1, -1, -1};
+        "/opt/steam/steamapps/common", "/opt/steam/steamapps/common/FEX-Emu",
+        "/opt/steam/steamapps/common/SteamLinuxRuntime_4-arm64"};
+    enum { DIRECTORIES = sizeof(directories) / sizeof(*directories) };
+    static int watches[DIRECTORIES] = {-1, -1, -1, -1, -1, -1};
     char events[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
     {
         int missing = 0, added = 0;
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < DIRECTORIES; ++i) {
             if (watches[i] >= 0) continue;
             watches[i] = inotify_add_watch(descriptor, directories[i],
                 IN_CLOSE_WRITE | IN_MOVED_TO | IN_DELETE_SELF | IN_MOVE_SELF);
@@ -43,7 +45,7 @@ static int quest_watch_step(void) {
         for (char *cursor = events; cursor < events + count;) {
             struct inotify_event *event = (struct inotify_event *)cursor;
             if (event->mask & (IN_IGNORED | IN_DELETE_SELF | IN_MOVE_SELF)) {
-                for (int i = 0; i < 5; ++i) {
+                for (int i = 0; i < DIRECTORIES; ++i) {
                     if (watches[i] != event->wd) continue;
                     inotify_rm_watch(descriptor, watches[i]);
                     watches[i] = -1;
@@ -56,6 +58,8 @@ static int quest_watch_step(void) {
                  !strcmp(event->name, "streaming_client") ||
                  !strcmp(event->name, "FEX-Emu") ||
                  !strcmp(event->name, "fex-compat-tool") ||
+                 !strcmp(event->name, "SteamLinuxRuntime_4-arm64") ||
+                 !strcmp(event->name, "_v2-entry-point") ||
                  !strcmp(event->name, "RUNSTEAM.sh"))) prepare();
             cursor += sizeof(*event) + event->len;
         }

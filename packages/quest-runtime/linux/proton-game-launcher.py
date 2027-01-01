@@ -308,6 +308,36 @@ def prepare_vtol_bindings(game):
         temporary.replace(manifest)
 
 
+def uses_vr(game):
+    """Recognize the VR plugins shipped by Windows Unity and Unreal games."""
+    plugins = {"openvr_api.dll", "unityopenxr.dll", "openxr_loader.dll", "ovrplugin.dll", "xrsdkopenvr.dll"}
+    for pattern in ("*.dll", "*_Data/Plugins/*.dll", "*_Data/Plugins/x86_64/*.dll",
+                    "Engine/Binaries/ThirdParty/Open[VX]R/**/*.dll", "Engine/Binaries/ThirdParty/Oculus/**/*.dll"):
+        if any(path.name.lower() in plugins for path in game.glob(pattern)):
+            return True
+    return False
+
+
+def prepare_vr_game(env, args, game):
+    # Shared defaults for VR games without their own profile. Only the process
+    # environment and arguments change: online games can verify their files.
+    try:
+        release_streaming_audio()
+    except (OSError, RuntimeError) as error:
+        # Exiting here would leave SteamVR waiting on "Up next" indefinitely.
+        print(f"Stearlight: {error}; continuing the launch", file=sys.stderr)
+    env.setdefault("MALLOC_ARENA_MAX", "2")
+    defaults = "dxvk.numCompilerThreads = 2; dxvk.trackPipelineLifetime = True"
+    env["DXVK_CONFIG"] = defaults + "; " + env.get("DXVK_CONFIG", "")
+    # SteamVR owns the controllers. These desktop services only add processes
+    # to Android's limited budget.
+    overrides = ("plugplay.exe=d;wevtsvc=d;winebus.sys=d;wineusb.sys=d;winebth.sys=d;"
+                 "winemenubuilder.exe=d;tabtip.exe=d;UnityCrashHandler64.exe=d")
+    env["WINEDLLOVERRIDES"] = overrides + ";" + env.get("WINEDLLOVERRIDES", "")
+    if any(game.glob("*_Data/globalgamemanagers")) and "-job-worker-count" not in args:
+        args += ["-job-worker-count", "3"]
+
+
 def launch_environment(files, environment):
     env = dict(environment)
     env["PATH"] = "/usr/bin:/bin"
@@ -317,6 +347,11 @@ def launch_environment(files, environment):
     if gamepad.is_file() and env.get("STEARLIGHT_STEAM_INPUT", "1") != "0":
         env["LD_PRELOAD"] += ":" + str(gamepad)
     env["GLIBC_TUNABLES"] = "glibc.pthread.rseq=0"
+    # Frame OS registers SteamVR's OpenXR runtime system-wide. This rootfs does
+    # not, so Proton's OpenXR bridge otherwise has no runtime to connect to.
+    openxr = Path("/opt/steamvr/steamxr_linuxarm64.json")
+    if openxr.is_file():
+        env.setdefault("XR_RUNTIME_JSON", str(openxr))
     env["PROTON_USE_XALIA"] = "0"
     env["PROTON_NO_ESYNC"] = env["PROTON_NO_FSYNC"] = "1"
     # Mono creates many handled exceptions during startup. Wine's default
@@ -603,6 +638,11 @@ def main():
         # startup process peak even when the existing prefix predates our defaults.
         overrides = "plugplay.exe=d;wevtsvc=d;winebus.sys=d;wineusb.sys=d;winebth.sys=d;winemenubuilder.exe=d;tabtip.exe=d;UnityCrashHandler64.exe=d"
         env["WINEDLLOVERRIDES"] = overrides + ";" + env.get("WINEDLLOVERRIDES", "")
+    install = env.get("STEAM_COMPAT_INSTALL_PATH")
+    if (install and appid not in {*flat_unity, "667970", "2370570"} and Path(args[0]).name == "proton"
+            and env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0" and uses_vr(Path(install))):
+        prepare_vr_game(env, args, Path(install))
+        print(f"Stearlight: VR profile for {appid}; OpenXR runtime {env.get('XR_RUNTIME_JSON', 'missing')}", flush=True)
     if appid in flat_unity:
         width, height = (960, 540) if env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0" else (1280, 720)
         graphics_thread = "-force-gfx-mt" if appid == "2530470" else "-force-gfx-direct"
