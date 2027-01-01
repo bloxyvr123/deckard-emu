@@ -232,28 +232,6 @@
       "sha256": "dd40ffeeb006af3a610e015881340c704b8bb38627434a150b7d9e39e657dfbe"
     }
   },
-  "desktop_cli": {
-    "libcurl": {
-      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/aarch64/libcurl-8.23.0-r0.apk",
-      "sha256": "270a44c2b69463e910f13225c289d478242b86a92d0d570d0839a74549e82cd5"
-    },
-    "curl": {
-      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/aarch64/curl-8.23.0-r0.apk",
-      "sha256": "31834a23bc6ca602b55a3be3070e228a13ab66a99c45d61bd8a22697b9f19503"
-    },
-    "git": {
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/git-2.54.1-r0.apk",
-      "sha256": "6a9dc5e00013a8daecedd1c2951ec16fc69f0e5ade6847db81e86a9e658323b7"
-    },
-    "git-init-template": {
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/git-init-template-2.54.1-r0.apk",
-      "sha256": "9b32dbf05e14b1603b6a4206021dfc9c156382d73e3c3e1a27439e39eef3d116"
-    },
-    "nano": {
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/nano-9.3-r0.apk",
-      "sha256": "ce4c7b3e014780850b9920fd91a65e6bebf063a644ef3a9369e8a676c4d8726c"
-    }
-  },
   "renpy": {
     "7.5.3": {
       "url": "https://www.renpy.org/dl/7.5.3/renpy-7.5.3-sdkarm.tar.bz2",

@@ -345,10 +345,6 @@ def main():
                 if not m.name.startswith(".")], filter="data")
     quest = overlay / "opt/quest"
     quest.mkdir(parents=True, exist_ok=True)
-    cli = quest / 'desktop-cli'
-    cli.mkdir(exist_ok=True)
-    for spec in LOCK['desktop_cli'].values():
-        shutil.copyfile(fetch(spec, downloads), cli / spec['url'].rsplit('/', 1)[1])
     desktop = root / "opt/stearlight-desktop"
     if args.frame_desktop_root:
         run(sys.executable, REPO / "build_files/stage-frame-desktop.py",
@@ -374,7 +370,7 @@ def main():
                  "desktop-ui-bridge.js", "frame-menu-bridge.js", "frame_menus.py", "gamescope-perf.py", "desktop-windows.js", "desktop-run-app.sh",
                  "plasma-core-session.sh", "prepare-desktop.sh", "desktop-app-session.sh",
                  "prepare-desktop-ui.py", "prepare-desktop-kio.py", "desktop-shell.sh", "adb-command.py", "desktop-remote.sh", "desktop-fonts.conf",
-                 "flatpak-launcher.py", "prepare-flatpak.py", "flathub.flatpakrepo", "prepare-desktop-cli.sh", "desktop-defaults.py", "desktop-device-settings.sh"):
+                 "flatpak-launcher.py", "prepare-flatpak.py", "flathub.flatpakrepo", "desktop-defaults.py", "desktop-device-settings.sh"):
         shutil.copyfile(REPO / "packages/quest-runtime/linux" / name, quest / name)
         (quest / name).chmod(0o755)
     run(sys.executable, REPO / "build_files/quest/stage-desktop-icons.py", overlay)
@@ -591,7 +587,6 @@ def main():
     source_files.extend(fetch(spec, downloads) for spec in LOCK["gaming"].values())
     source_files.extend(fetch(spec, downloads) for spec in LOCK["fex_libraries"].values())
     source_files.extend(fetch(spec, downloads) for spec in LOCK["chromium"].values())
-    source_files.extend(fetch(spec, downloads) for spec in LOCK['desktop_cli'].values())
     (assets / "quest-dependencies.json").write_text(json.dumps(LOCK, indent=2) + "\n")
     source_bundle = output.parent / (output.name + "-sources.zip")
     with zipfile.ZipFile(source_bundle, "w", compression=zipfile.ZIP_STORED) as bundle:

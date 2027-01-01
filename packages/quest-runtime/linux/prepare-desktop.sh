@@ -3,9 +3,6 @@ set -eu
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 desktop=/opt/stearlight-desktop
 [ -x "$desktop/usr/bin/plasmashell" ] || exit 0
-if [ -f /opt/quest/prepare-desktop-cli.sh ];then
- /bin/bash /opt/quest/prepare-desktop-cli.sh
-fi
 # Remove indexing plugins left by an older desktop payload. This workspace
 # has no Baloo daemon; KIO must not advertise its unavailable protocols.
 for plugin in kio/tags.so kio/timeline.so kio/baloosearch.so \
