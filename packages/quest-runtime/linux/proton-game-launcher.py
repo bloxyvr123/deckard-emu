@@ -602,7 +602,7 @@ def main():
     if appid == "2370570":
         source["STEARLIGHT_STEAM_INPUT"] = "0"
     env = launch_environment(files, source)
-    # Outer Wilds remains unsupported; see docs/outer-wilds-investigation.md.
+    # Outer Wilds remains unsupported; see games.json.
     flat_unity = {"2530470": "Garden of Witches_Data", "753640": "OuterWilds_Data"}
     install = env.get("STEAM_COMPAT_INSTALL_PATH")
     # Steam also runs its own install scripts through Proton; those have no

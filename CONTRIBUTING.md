@@ -1,60 +1,54 @@
-## Contributing
+# Contributing
 
-When working on this project, you should know that it uses the **Vouch** trust
-system to know who is regularly submitting PRs to this project. It also uses a size
-system to calculate the size of a PR. If your PR is bigger than **XL** and
-you're not **Vouched**, your PR may never be merged.
+Bug reports, game results and fixes are all welcome.
 
-## Quality
+## Report a game
 
-To know if your PR works and is not breaking any other features, you will need
-to provide a video of the feature or the bug fix in action.
+1. Check the [game list](STANDALONE_COMPATIBILITY.md) first.
+2. Launch the game, then collect its logs:
 
-## AI
+   ```sh
+   python post_process/quest/quest-tool.py logs APPID
+   ```
 
-AI is authorized in this project and is even recommended, but please use a good
-model and indicate which model was used in your changes. If you don't indicate
-the model used and that you used AI to do the work, your PR will not be merged.
+3. Open an issue with what the tool printed, your headset model, whether the headset
+   is rooted, and what you saw. A video helps.
 
-# Issues
+Review log files before sharing them. They can include account names and network details.
 
-Before opening a new issue, please provide logs, videos, and/or photos of your
-issue, along with your headset model (Quest 2, 3, or 3S).
+## Add a game to the list
 
-### First Boot
+Only add results you have seen on a headset. Edit [games.json](games.json):
 
-The first boot takes a while because it extracts the OS and updates Steam's
-bundled recovery client. Later launches reuse the completed installation.
+| Status | Meaning |
+| --- | --- |
+| `verified` | Plays well from start to finish of a normal session |
+| `playable` | Works, with slowdowns or other problems |
+| `unsupported` | Does not start, or cannot be played |
+| `unknown` | Partly tested |
 
-If you didn't approve all the prompts at the start of the app, it can cause issues.
-Make sure to approve all of them, and if your issue persists, file an issue.
+Say which headset you used in `notes`, then refresh the list:
 
-### Game Compatibility
+```sh
+python generate_compatibility.py
+```
 
-Not all games are supported. Some work out of the box, some have additional fixes
-(the ones on [the list](/STANDALONE_COMPATIBILITY.md)), but others are not supported and
-need additional fixes.
+## Change the code
 
-If your game crashes the app when it starts, doesn't download, or doesn't run,
-check whether it is marked unsupported on [the list](/STANDALONE_COMPATIBILITY.md).
-If it is not marked unsupported, file an issue with the information requested above.
+- Keep each pull request to one fix or feature.
+- Prefer fixes that help many games over fixes for one.
+- Do not modify files of online games. They may check them, and players could be banned.
+- Do not add anything that bypasses anti-cheat or copy protection.
+- Add a test, and say whether you tried the change on a headset.
+- If AI wrote part of the change, say so.
 
-> [!WARNING]
-> **Do not file an issue for unsupported games.** Instead, file a PR adding or updating the entry in [games.json](/games.json) with `status` set to `unsupported`, then run `python3 generate_compatibility.py` to refresh the list.
+Run the checks before opening a pull request. They need Linux, JDK 17 and the packages
+listed in the [build workflow](.github/workflows/build.yml):
 
-### First Boot Login
+```sh
+git submodule update --init
+bash build_files/quest/check.sh
+```
 
-Choose **More Options…** on Steam's sign-in panel for QR or account/password sign-in.
-
-Nearby-headset sign-in is also available:
-
-1. Open the Steam mobile app.
-2. Go to the **Steam Guard** tab.
-3. Click on the **gear icon** in the corner.
-4. Press the **"Log in to Steam Frame"** button.
-5. Select the nearby headset and approve only if its picture matches the one
-   shown in your headset.
-
-If sign-in still returns to the login screen, include `steamui_login.txt` and
-`bootstrap_log.txt` from `files/rootfs/opt/steam/logs` with your report, along with
-your headset model and sign-in method.
+Fixes that are not specific to this version may be worth sending to
+[Stearlight OS](https://github.com/amichyrpi/stearlight) too. It has its own contribution rules.

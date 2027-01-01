@@ -1,11 +1,14 @@
 # Stearlight OS VM
 
+> [!NOTE]
+> The VM is archived and has no current download. Build it on Linux with
+> `just build`, build QEMU on Windows with `just packages`, then combine them with
+> `just package`. The maintained version is the [Quest app](../README.md).
+
 ## Start
 
-Download `stearlight-frame-windows.zip` from the
-[Continuous build](https://github.com/amichyrpi/stearlight/releases/tag/continuous),
-extract all files into a writable folder and double-click `start-vm.cmd`.
-If using a GitHub Actions artifact, extract its outer ZIP first.
+Extract `stearlight-frame-windows.zip` into a writable folder and double-click
+`start-vm.cmd`.
 
 Use Windows 10/11 x64, a Vulkan-capable GPU with its vendor driver, at least
 8 GB RAM and about 12 GB free disk space. QEMU is bundled; Docker, WSL and

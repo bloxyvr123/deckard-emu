@@ -33,7 +33,7 @@
     "appid": 753640,
     "name": "Outer Wilds",
     "status": "unsupported",
-    "notes": "Standalone play is unsupported on Quest 2: rendering can freeze, and loading a save exhausts memory with the full SteamVR interface. [Investigation notes](docs/outer-wilds-investigation.md)."
+    "notes": "Standalone play is unsupported on Quest 2: rendering can freeze, and loading a save exhausts memory with the full SteamVR interface."
   },
   {
     "appid": 2386250,
@@ -62,7 +62,7 @@
   },
   {
     "appid": 2370570,
-    "name": "Standable Full Body Estimation",
+    "name": "Standable: Full Body Estimation",
     "status": "verified",
     "notes": "Tracker startup, settings, single dock icon and closing settings while trackers remain active confirmed on Quest 2. [Setup and limitations](docs/standable.md)."
   },

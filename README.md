@@ -1,166 +1,132 @@
-<p align="center">
-  <a href="https://github.com/amichyrpi/stearlight">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/stearlight_small_white.svg">
-      <img src="assets/stearlight_small_black.svg" alt="Stearlight">
-    </picture>
-  </a>
-</p>
+<h1 align="center">Deckard Emu</h1>
 
-<h1 align="center">Stearlight OS</h1>
-
-<p align="center"><strong>Steam Frame OS Quest application</strong></p>
+<p align="center"><strong>Run the Steam Frame's software on a Meta Quest.</strong></p>
 
 <p align="center">
-  Full Steam Frame OS port with Proton, FEX, streaming, and standalone capability all in one app.
+  <a href="#install">Install</a> ·
+  <a href="STANDALONE_COMPATIBILITY.md">Game list</a> ·
+  <a href="docs/quest-setup.md">Setup and help</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/amichyrpi/stearlight/releases/tag/continuous"><strong>Install Stearlight OS</strong></a>
-  ·
-  <a href="https://github.com/amichyrpi/stearlight#known-issues">Known issues</a>
+  <img src="assets/celeste-passthrough-2026-10-13.png" alt="Celeste in a window over Quest passthrough" width="760"><br>
+  <sub>Celeste running on a Quest. Screenshot from Stearlight OS.</sub>
 </p>
 
-<p align="center">
-  <a href="https://github.com/amichyrpi/stearlight">
-    <picture>
-      <img src="assets/celeste-passthrough-2026-10-13.png" alt="Celeste standalone">
-    </picture>
-  </a>
-</p>
+Deckard Emu is a modified version of [Stearlight OS](https://github.com/amichyrpi/stearlight)
+by Amory Hen, with a focus on getting more games running. "Deckard" was Valve's
+codename for the Steam Frame. Despite the name, this is not a hardware emulator: it runs
+Valve's ARM64 SteamVR, Steam and desktop inside a Quest app. The app is still
+called **Stearlight OS** on the headset.
 
-<p align="center">
-  <a href="https://github.com/amichyrpi/stearlight" style="display: inline-flex; align-items: center; gap: 40px;">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/steamos_powered_white.png">
-      <img src="assets/steamos_powered_black.png" alt="Steam OS" height="120">
-    </picture>
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/steamvr_white.png">
-      <img src="assets/steamvr_black.png" alt="Steam VR" height="120">
-    </picture>
-  </a>
-</p>
+> [!WARNING]
+> This is experimental, unofficial software, and you sign in with your real Steam
+> account. The changes listed below have passed automated tests but have **not been
+> confirmed on a headset yet**.
 
-## About
+## What it does
 
-Stearlight is a Linux application for the Quest platform
-that brings the full Steam Frame OS to the Quest.
+- Runs Linux and Windows games from your Steam library on the headset, flat or VR
+- Streams flat and VR games from a PC
+- Shows games in movable windows, with passthrough
+- Supports Touch controllers, hand tracking and Bluetooth gamepads
+- Includes the Steam Frame's desktop mode
+- Works without root; rooted headsets can use a faster mode
 
-One APK supports Quest 2, Quest 3 and Quest 3S. See the
-[Quest runtime notes](packages/quest-runtime/README.md) for
-compatibility details and diagnostic commands.
+It supports Quest 2, Quest 3 and Quest 3S.
 
-It includes:
+## What this version changes
 
-- ARM64 SteamVR with FEX and Proton
-- Tracking support and passthrough
-- VR streaming for VR and non-VR games with usb support
-- Bluetooth support for sign-in
-- Standalone capability for VR and non-VR games
-- Desktop mode
-- Hand tracking
-- Controller support
+| Change | Why |
+| --- | --- |
+| Every flat Windows game opens in a window | Only two did before; the rest ran invisibly |
+| Shared setup for Windows VR games | Only VTOL VR had one |
+| Proton is ready as soon as Steam installs it | It needed a restart before |
+| Per-game window size, frame rate and mode | No typing launch options in VR |
+| A PC tool that explains failed launches | A failed launch often just looks stuck |
 
-> [!IMPORTANT]
-> Please read the Contributing Guidelines before opening an issue or submitting a pull request.
-> Most common issues, including first boot problems, Steam login issues, missing permissions, and unsupported games, are already explained there.
-> Issues that do not follow these guidelines may be closed without further investigation.
+## Install
 
-## Known-issues
+You need a Quest in [developer mode](https://developers.meta.com/horizon/documentation/native/android/mobile-device-setup/),
+a USB cable, and a PC with Python 3 and
+[Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`).
 
-All clear for once! I hope it stays like this.
+1. Download `stearlight-quest.apk` from
+   [Stearlight's releases](https://github.com/amichyrpi/stearlight/releases/tag/continuous)
+   and install it:
 
-## Rooted headsets
+   ```sh
+   adb install -r stearlight-quest.apk
+   ```
 
-Stearlight comes with built-in fixes and additional features for rooted headsets,
-including `Chroot` for improved performance and a fix that disables `Android's Phantom Process Killer`.
+2. Open **Stearlight OS** on the headset, accept every permission, and sign in to
+   Steam. The first start is slow because it unpacks an operating system.
 
-**Grant root access with Singularity Magisk**
+3. Download this repository, open a terminal in its folder, and add this version's
+   game launchers:
 
-1. Open **Stearlight OS** once from the Quest app library so it can request root access.
-2. Open **Singularity Magisk**, go to the **Superuser** tab, and enable access for **Stearlight OS**.
-3. Quit and reopen **Stearlight OS** to start with the new permission.
+   ```sh
+   python post_process/quest/quest-tool.py update
+   ```
 
-The same APK checks for root every time Stearlight opens. It uses chroot when
-root access is granted and chroot starts successfully. PRoot handles unrooted
-headsets, denied root access, and failed chroot startup.
+4. Quit Stearlight completely and open it again.
 
-## Performance
+Repeat step 3 after every APK update. It installs the launcher changes; the Proton
+change above also needs an [APK built from this repository](#build-it-yourself).
+Until then, restart Stearlight after Steam installs Proton.
 
-For a better VR experience, you will need to disable battery-saving
-mode on your Quest. That means a smoother experience but shorter playtime.
+## Will my game run?
 
-## Setup and troubleshooting
+| Type of game | What to expect |
+| --- | --- |
+| Small 2D Linux or Windows games | The best place to start |
+| Windows VR games | Experimental. VTOL VR runs at 10 to 15 FPS |
+| Large games | May run out of memory, especially on Quest 2 |
+| Games with strict anti-cheat, such as VRChat | No. Stream them from a PC |
+| Android-only games | No |
 
-See the [Quest setup guide](docs/quest-setup.md) for PC streaming, library
-filters, Touch gamepad input, text readability, and Chromium diagnostics.
+See the [game list](STANDALONE_COMPATIBILITY.md) for tested titles. If a game has both
+Android and Windows versions, such as Gorilla Tag, choose a **Proton ARM64** version
+in **Properties > Compatibility**. Gorilla Tag is not confirmed working yet.
 
-## Development
+## A game won't start
 
-This project bundles a VM version of the OS and a Quest version of the OS.
-The VM version is not maintained anymore, so the Quest
-version is the only one maintained.
+With the Quest connected, find the game's app ID and check its last launch:
 
-### Standalone gaming
+```sh
+python post_process/quest/quest-tool.py games
+python post_process/quest/quest-tool.py logs APPID
+```
 
-Every game is different and therefore has different issues. In this
-project, we have added patches for standalone gaming, but they are not perfect,
-and some games still don't run. If you want to run a game and you have patched
-the project for your game, your changes will be merged.
+The tool says what went wrong when it recognizes the problem. The
+[setup guide](docs/quest-setup.md) covers settings, streaming, controllers and more.
 
-**Supported games**
+## Build it yourself
 
-You can find a list of all games tested on Stearlight OS, along with their
-compatibility ratings and known issues, in the [Standalone Compatibility](STANDALONE_COMPATIBILITY.md) file.
+The **Quest APK** GitHub workflow builds the full app for pull requests and for pushes
+to `main`. Publishing from `main` needs a signing key. See the
+[build guide](packages/quest-runtime/README.md#building-the-apk) for local builds and signing.
 
-Stearlight presents Steam and local games with a 43° center region and a
-lower-resolution surround. The center tile supports up to 26 pixels per degree.
-The effective density also depends on the headset's eye buffer size and field
-of view. Stearlight uses the headset's
-fixed-foveation preset when the presentation cannot fit both regions.
-VTOL VR also uses Valve's fixed foveation in its DXVK renderer when the
-SteamVR runtime includes the matching layer. A compatible native ARM64
-OpenXR/Vulkan game can use the same layer with Steam launch options
-`/opt/quest/with-fixed-foveation %command%`.
+| Folder | Contents |
+| --- | --- |
+| `packages/quest-runtime/app` | The Android app: tracking, display, audio, device access |
+| `packages/quest-runtime/linux` | The Linux side: SteamVR driver, graphics, game launchers |
+| `build_files/quest` | Builds the Linux system and the APK contents |
+| `post_process/quest` | Packaging and PC tools |
+| `packages/windows-runtime` | Archived PC virtual machine, no longer maintained |
 
-## Build the Quest APK
+The [runtime notes](packages/quest-runtime/README.md) explain how it all works.
 
-The **Quest APK** workflow builds the complete standalone application for
-pull requests and pushes to `main`. Download the `stearlight-quest` artifact
-from the workflow run to test a PR.
+## Credits and license
 
-Successful builds on the default branch publish `stearlight-quest.apk`,
-checksums and dependency sources to the [Continuous build](https://github.com/amichyrpi/stearlight/releases/tag/continuous).
-Sideload the APK and open **Stearlight OS** from the Quest app library.
-The APK includes its Linux rootfs, SteamVR, KDE, drivers and adapters.
+Almost all of this project is the work of
+[Amory Hen and the Stearlight contributors](https://github.com/amichyrpi/stearlight/graphs/contributors),
+who also thank [matmon3](https://github.com/matmon3) and [jiink](https://github.com/jiink)
+for Quest 3 support. To support the original project, visit
+[Stearlight OS](https://github.com/amichyrpi/stearlight).
 
-See the [Quest build guide](packages/quest-runtime/README.md#building-the-apk)
-for local build commands and continuous signing setup. The workflow uses
-the pinned public Frame recovery and builds from repository sources; it
-does not require files from a developer's PC or a signed-in Steam account.
-VM build tools remain archived in the repository and are not built or
-published by CI.
-
-## Contribution
-
-Before contributing to this project, please look at the [`Contribution guidelines`](CONTRIBUTING.md).
-
-## Contributors
-
-Thanks to everyone who helped make Stearlight OS possible!
-
-<a href="https://github.com/amichyrpi/stearlight/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=amichyrpi/stearlight" />
-</a>
-
-## Special Thanks
-
-Special thanks to everyone who helped bring Quest 3 support to Stearlight OS!
-
-- [matmon3](https://github.com/matmon3)
-- [jiink](https://github.com/jiink)
-
-## License
-
-Stearlight code is licensed under the **FSL-1.1-ALv2** license. Valve assets and intellectual property are owned by Valve themselves.
+The code is under [FSL-1.1-ALv2](LICENSE.md): you can use, change and share it, but not
+in a competing commercial product. Each version becomes Apache 2.0 two years after
+release. Steam, SteamVR, Steam Frame and related assets belong to Valve. This project is not affiliated with
+Valve, Meta or Stearlight.
