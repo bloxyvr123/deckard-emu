@@ -52,29 +52,31 @@ You need a Quest in [developer mode](https://developers.meta.com/horizon/documen
 a USB cable, and a PC with Python 3 and
 [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`).
 
-1. Download `stearlight-quest.apk` from
-   [Stearlight's releases](https://github.com/amichyrpi/stearlight/releases/tag/continuous)
-   and install it:
+1. Download `stearlight-quest.apk` from the newest
+   [release](https://github.com/bloxyvr123/deckard-emu/releases) and install it:
 
    ```sh
    adb install -r stearlight-quest.apk
    ```
 
+   > [!WARNING]
+   > If `adb` reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, an app with a different
+   > signature is installed, such as the original Stearlight OS. You need to
+   > uninstall it first, which **deletes its Steam sign-in and installed games**:
+   > `adb uninstall net.stearlight.quest`
+
 2. Open **Stearlight OS** on the headset, accept every permission, and sign in to
    Steam. The first start is slow because it unpacks an operating system.
 
-3. Download this repository, open a terminal in its folder, and add this version's
-   game launchers:
+To keep an existing Stearlight install instead, download this repository and add only
+this version's game launchers, then restart Stearlight. Repeat this after updating it:
 
-   ```sh
-   python post_process/quest/quest-tool.py update
-   ```
+```sh
+python post_process/quest/quest-tool.py update
+```
 
-4. Quit Stearlight completely and open it again.
-
-Repeat step 3 after every APK update. It installs the launcher changes; the Proton
-change above also needs an [APK built from this repository](#build-it-yourself).
-Until then, restart Stearlight after Steam installs Proton.
+The PC tool needs this repository too, so download it if you want help with games that
+will not start.
 
 ## Will my game run?
 
@@ -105,7 +107,8 @@ The tool says what went wrong when it recognizes the problem. The
 ## Build it yourself
 
 The **Quest APK** GitHub workflow builds the full app for pull requests and for pushes
-to `main`. Publishing from `main` needs a signing key. See the
+to `main`. To publish one, run the **Release a build** workflow with the number from
+that run's web address and a new version. See the
 [build guide](packages/quest-runtime/README.md#building-the-apk) for local builds and signing.
 
 | Folder | Contents |
