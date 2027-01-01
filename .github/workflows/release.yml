@@ -1,0 +1,84 @@
+name: Release a build
+
+# Publishes the exact APK from a finished Quest APK run. It does not rebuild.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Number of the successful Quest APK run, from its web address
+        type: string
+        required: true
+      tag:
+        description: New version, such as v0.1.0-alpha.1
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the version and build
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo '::error::The run must be a number.'; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$ ]] || { echo '::error::Use a version such as v0.1.0-alpha.1.'; exit 1; }
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo "::error::$TAG already exists."; exit 1; fi
+          commit=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq \
+            'select(.path == ".github/workflows/build.yml" and .conclusion == "success" and .event != "pull_request") | .head_sha')
+          [ -n "$commit" ] || { echo '::error::Choose a successful Quest APK run that is not from a pull request.'; exit 1; }
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: stearlight-quest
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the files
+        working-directory: dist
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(python3 -c 'import json; print(json.load(open("BUILD.json"))["commit"])')" = "$COMMIT"
+          test -s LICENSE.md
+      - name: Publish the release
+        working-directory: dist
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          A test build of Deckard Emu, a modified version of [Stearlight OS](https://github.com/amichyrpi/stearlight) by Amory Hen. It is not an official Stearlight or Valve release. The app is still called **Stearlight OS** on the headset.
+
+          **This is experimental.** It passed automated tests; see the [README](https://github.com/$GH_REPO#readme) for what has been tried on a headset.
+
+          ## Install
+
+          For Quest 2, Quest 3 and Quest 3S, in developer mode.
+
+          > [!WARNING]
+          > If Stearlight OS or another test build is already installed, you may have to uninstall it first. That deletes its Steam sign-in and installed games. Test builds can each be signed with a different key.
+
+          Download \`stearlight-quest.apk\`, connect the Quest by USB, and run:
+
+          \`\`\`sh
+          adb install -r stearlight-quest.apk
+          \`\`\`
+
+          Then open **Stearlight OS** and accept every permission. The first start takes a while.
+
+          ## Files
+
+          \`SHA256SUMS\` covers every file. Dependency sources are in \`stearlight-quest-sources.zip\`, and the terms are in \`LICENSE.md\`. [Source code](https://github.com/$GH_REPO/tree/$COMMIT) · [Build log](https://github.com/$GH_REPO/actions/runs/$RUN_ID)
+          NOTES
+          kind=()
+          if [[ "$TAG" == *-* ]]; then kind+=(--prerelease); fi
+          gh release create "$TAG" --target "$COMMIT" --title "Deckard Emu ${TAG#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${kind[@]}" \
+            stearlight-quest.apk stearlight-quest.apk.sha256 stearlight-quest-sources.zip BUILD.json SHA256SUMS README.md LICENSE.md
