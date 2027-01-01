@@ -351,6 +351,14 @@ not use Proton. Games with both Windows and Android builds, such as Gorilla Tag,
 need an ARM64 Proton version selected under **Properties > Compatibility**.
 Gorilla Tag itself has not been verified on a headset.
 
+Other non-VR Windows games open in the same Gamescope panel as Linux games, with
+the virtual gamepad. VR titles are recognized from Steam's VR library list or
+their bundled VR plugins; `STEARLIGHT_GAME_MODE=vr` or `flat` overrides this.
+`STEARLIGHT_PANEL_SIZE=1280x720` and `STEARLIGHT_PANEL_FPS=30` change the panel for
+Windows and Linux games. Set these as Steam launch options or with
+`post_process/quest/quest-tool.py`; launch options take precedence. This shared
+path is not verified per game: add titles to `games.json` only after testing.
+
 Local Frame Android games are not supported yet. Steam launches VRChat's
 ARM64 APK through Lepton. Its Android container needs private namespaces and
 Binder services unavailable to the Quest app's unprivileged PRoot session.

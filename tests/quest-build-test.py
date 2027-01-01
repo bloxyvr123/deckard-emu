@@ -65,6 +65,7 @@ class QuestBuildTest(unittest.TestCase):
                  'opt/quest/renpy/8.0.3/lib/python3.9/encodings/__init__.pyc opt/quest/renpy/8.0.3/LICENSE.txt '
                  'opt/quest/fna3d/libFNA3D.so.0 opt/quest/prepare-flatpak.py '
                  'opt/quest/prepare-steam-input.py opt/quest/game-launch-wrapper opt/quest/prepare-game-runtime.sh opt/quest/prepare-fex.py '
+                 'opt/quest/game_options.py opt/quest/proton-game-launcher.py '
                  'opt/quest/stearlight-quest/bin/linuxarm64/driver_stearlight-quest.so '
                  'opt/stearlight-desktop/usr/bin/plasmashell opt/stearlight-desktop/usr/bin/dolphin '
                  'opt/stearlight-desktop/usr/bin/konsole opt/stearlight-browser/usr/lib/chromium/chromium').split()

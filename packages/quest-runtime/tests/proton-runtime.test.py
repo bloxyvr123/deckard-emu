@@ -380,8 +380,12 @@ with open(sys.argv[2], "w") as log:
              patch.object(launcher, "prepare_platform", return_value=platform / "files"), \
              patch.object(launcher.os, "open", return_value=50), patch.object(launcher.os, "dup2"), \
              patch.object(launcher.os, "close"), patch.object(launcher.os, "execve") as execute, \
+             patch.object(launcher, "exec_proton") as direct, \
+             patch.object(launcher, "apply_options"), \
              patch.object(launcher, "release_streaming_audio", side_effect=audio) as release:
             launcher.main()
+        if direct.called:
+            return direct.call_args.args[0], direct.call_args.args[1], release
         return execute.call_args.args[1], execute.call_args.args[2], release
 
     def test_unlisted_vr_games_share_defaults_without_changing_their_files(self):
@@ -407,14 +411,58 @@ with open(sys.argv[2], "w") as log:
             self.assertNotIn("-job-worker-count", arguments)
             self.assertNotIn("WINEDLLOVERRIDES", env)
 
-    def test_flat_games_do_not_receive_vr_defaults(self):
+    def test_unlisted_flat_games_open_in_a_panel(self):
         with tempfile.TemporaryDirectory() as folder:
             game = Path(folder) / "game"
-            (game / "Game_Data/Plugins/x86_64").mkdir(parents=True)
-            (game / "Game_Data/Plugins/x86_64/steam_api64.dll").touch()
-            _, env, release = self.launch_windows_game(game)
-            release.assert_not_called()
-            self.assertNotIn("WINEDLLOVERRIDES", env)
+            (game / "Game_Data").mkdir(parents=True)
+            (game / "Game_Data/globalgamemanagers").touch()
+            options = {"STEARLIGHT_PANEL_SIZE": "1280x720", "STEARLIGHT_PANEL_FPS": "30", "STEAM_COMPAT_DATA_PATH": "/prefix"}
+            # A stuck audio handover must not prevent the panel from opening.
+            command, env, _ = self.launch_windows_game(game, options, RuntimeError("audio busy"))
+            self.assertIn("/opt/frame-gamescope/bin/gamescope", command)
+            self.assertIn("valve.steam.desktopgame.1533390", command)
+            self.assertEqual(command[command.index("-r") + 1], "30")
+            self.assertEqual(command[command.index("-W") + 1], "1280")
+            arguments, env, _ = self.launch_windows_game(game, {**options, "STEARLIGHT_PROTON_GAMESCOPE": "1"})
+            self.assertEqual(arguments[0], "/Proton/proton")
+            self.assertEqual(arguments[arguments.index("-screen-width") + 1], "1280")
+            self.assertEqual(env["STEARLIGHT_WINE_GAMEPAD"], "1")
+            self.assertNotIn("winebus.sys=d", env["WINEDLLOVERRIDES"])
+            self.assertEqual(env["MESA_VK_WSI_DEBUG"], "sw,noshm")
+
+    def test_steam_install_scripts_do_not_wait_for_a_panel(self):
+        with tempfile.TemporaryDirectory() as folder:
+            runtime = Path(folder)
+            (runtime / "steamrt4_platform_test").mkdir()
+            (runtime / "steamrt4_platform_test/usr-mtree.txt.gz").touch()
+            command = ["helper", str(runtime / "_v2-entry-point"), "--", "/Proton/proton", "waitforexitandrun",
+                       "/opt/steam/legacycompat/iscriptevaluator.exe", "--get-current-step", "123"]
+            with patch.object(launcher.sys, "argv", command), \
+                 patch.dict(os.environ, {"SteamAppId": "123", "STEAM_COMPAT_INSTALL_PATH": folder}, clear=True), \
+                 patch.object(launcher, "prepare_platform", return_value=runtime / "files"), \
+                 patch.object(launcher.os, "open", return_value=50), patch.object(launcher.os, "dup2"), \
+                 patch.object(launcher.os, "close"), patch.object(launcher.os, "execve") as execute:
+                launcher.main()
+            self.assertEqual(execute.call_args.args[1][1:], command[3:])
+
+    def test_vr_detection_uses_steams_list_and_allows_an_override(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            manifest = root / "steamapps.vrmanifest"
+            library = root / "game/Engine/Binaries/ThirdParty/OpenVR/OpenVRv1_5_17/Win64/openvr_api.dll"
+            library.parent.mkdir(parents=True)
+            library.touch()
+            def vr(appid, environment={}):
+                return launcher.uses_vr(root / "game", appid, environment, manifest)
+            # Without a usable list, keep Unreal's existing VR launch path.
+            self.assertTrue(vr("1"))
+            manifest.write_text("damaged")
+            self.assertTrue(vr("1"))
+            manifest.write_text(json.dumps({"applications": [{"app_key": "steam.app.2"}]}))
+            self.assertFalse(vr("1"))
+            self.assertTrue(vr("2"))
+            self.assertTrue(vr("1", {"STEARLIGHT_GAME_MODE": "vr"}))
+            self.assertFalse(vr("2", {"STEARLIGHT_GAME_MODE": "flat"}))
 
     def test_proton_uses_steamvr_openxr_runtime_unless_overridden(self):
         runtime = "/opt/steamvr/steamxr_linuxarm64.json"

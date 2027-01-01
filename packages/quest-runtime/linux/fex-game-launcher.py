@@ -11,6 +11,10 @@ import shutil
 import sys
 import time
 
+# Steam runs a copy of this launcher outside /opt/quest.
+sys.path += [str(Path(__file__).resolve().parent), "/opt/quest"]
+from game_options import apply_options, panel
+
 
 def unescape(value):
     return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), value)
@@ -261,6 +265,7 @@ def native_renpy(command, environment, runtimes=Path("/opt/quest/renpy")):
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("run", "waitforexitandrun"):
         raise ValueError("Unsupported FEX launch command")
+    apply_options(os.environ, os.environ.get("SteamAppId", ""))
     tool = Path(sys.argv[0]).resolve().parent
     common = tool.parent
     command = unwrap(sys.argv[2:])
@@ -349,10 +354,10 @@ def main():
         preload = ["--preload", "/opt/quest/libquest_socket.so:" + libraries]
         # Keep local panels compact independently of the eye-buffer size.
         # Celeste's 320x180 artwork scales by three with fewer copy pixels.
-        width, height = (960, 540) if environment.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0" else (1280, 720)
+        width, height, rate = panel(environment)
         compositor = [loader, *preload, "--library-path", "/opt/frame-gamescope/lib:/usr/lib/aarch64-linux-gnu",
                       "/opt/frame-gamescope/bin/gamescope", "--backend", "openvr", "--expose-wayland",
-                      "--xwayland-count", "1", "-w", str(width), "-h", str(height), "-W", str(width), "-H", str(height), "-r", "60",
+                      "--xwayland-count", "1", "-w", str(width), "-h", str(height), "-W", str(width), "-H", str(height), "-r", str(rate),
                       "--steam", "--virtual-connector-strategy", "SingleApplication",
                       "--vr-overlay-key", "valve.steam.desktopgame." + app,
                       "--vr-app-overlay-key", "valve.steam.desktopgame",

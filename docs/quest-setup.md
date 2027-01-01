@@ -49,6 +49,23 @@ Streamed games use Steam Input's configuration. The local fallback supports
 SDL2 games, including Celeste; it does not cover SDL3 or every input API.
 See the [runtime documentation](../packages/quest-runtime/README.md) for details.
 
+## Manage games from a PC
+
+With Python 3, Android platform-tools and the Quest connected by USB:
+
+```sh
+python post_process/quest/quest-tool.py games
+python post_process/quest/quest-tool.py logs APPID
+python post_process/quest/quest-tool.py set APPID size=1280x720 fps=72
+python post_process/quest/quest-tool.py set APPID mode=flat
+python post_process/quest/quest-tool.py update
+```
+
+`games` lists installed app IDs. `logs` saves a game's logs and explains known
+problems. `set` changes the 2D panel or forces `mode=vr` or `mode=flat`; leave a
+value empty, such as `fps=`, to clear it, and use `default` for every game.
+`update` installs this checkout's game launchers without rebuilding the APK.
+
 ## Make text easier to read
 
 Use Steam's move and resize controls to bring the window closer or make it

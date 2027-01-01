@@ -69,6 +69,8 @@ python3 packages/quest-runtime/tests/streaming-memory.test.py
 python3 packages/quest-runtime/tests/game-launch-wrapper.test.py
 python3 packages/quest-runtime/tests/game-runtime.test.py
 python3 packages/quest-runtime/tests/proton-runtime.test.py
+python3 packages/quest-runtime/tests/game-options.test.py
+python3 tests/quest-tool-test.py
 python3 packages/quest-runtime/tests/game-reaper.test.py
 python3 packages/quest-runtime/tests/fex-signal.test.py
 test_binary=$(mktemp)

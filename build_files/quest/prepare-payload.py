@@ -458,7 +458,7 @@ def main():
     shutil.copyfile(linux / "prepare-fex.py", quest / "prepare-fex.py")
     shutil.copyfile(linux / "fex-game-launcher.py", quest / "fex-game-launcher.py")
     shutil.copyfile(linux / "prepare-gamepad-ui.py", quest / "prepare-gamepad-ui.py")
-    for name in ("proton-game-launcher.py", "proton-runtime-entry.sh", "audio-namespace-launcher.sh",
+    for name in ("game_options.py", "proton-game-launcher.py", "proton-runtime-entry.sh", "audio-namespace-launcher.sh",
                  "standable-host.py", "prepare-standable.py"):
         shutil.copyfile(linux / name, quest / name)
     shutil.copyfile(linux / "with-fixed-foveation", quest / "with-fixed-foveation")

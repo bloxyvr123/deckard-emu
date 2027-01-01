@@ -13,6 +13,10 @@ import sys
 import tempfile
 import time
 
+# Steam runs a copy of this launcher outside /opt/quest.
+sys.path += [str(Path(__file__).resolve().parent), "/opt/quest"]
+from game_options import apply_options, panel
+
 
 def unescape(value):
     return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), value)
@@ -308,14 +312,32 @@ def prepare_vtol_bindings(game):
         temporary.replace(manifest)
 
 
-def uses_vr(game):
-    """Recognize the VR plugins shipped by Windows Unity and Unreal games."""
+def uses_vr(game, appid, environment, manifest=Path("/opt/steam/config/steamapps.vrmanifest")):
+    """Decide between SteamVR and a flat panel for a Windows game."""
+    mode = environment.get("STEARLIGHT_GAME_MODE", "auto")
+    if mode in ("vr", "flat"):
+        return mode == "vr"
+    try:
+        # Steam lists its installed VR titles here for SteamVR's library.
+        listed = {str(entry.get("app_key")) for entry in json.loads(manifest.read_text()).get("applications", [])}
+    except (OSError, ValueError, AttributeError, TypeError):
+        listed = set()
+    if "steam.app." + appid in listed:
+        return True
+    patterns = ["*.dll", "*_Data/Plugins/*.dll", "*_Data/Plugins/x86_64/*.dll"]
+    if not any(key.startswith("steam.app.") for key in listed):
+        # Unreal bundles VR libraries with flat games too. Use them only when
+        # Steam's own list cannot answer.
+        patterns += ["Engine/Binaries/ThirdParty/Open[VX]R/**/*.dll", "Engine/Binaries/ThirdParty/Oculus/**/*.dll"]
     plugins = {"openvr_api.dll", "unityopenxr.dll", "openxr_loader.dll", "ovrplugin.dll", "xrsdkopenvr.dll"}
-    for pattern in ("*.dll", "*_Data/Plugins/*.dll", "*_Data/Plugins/x86_64/*.dll",
-                    "Engine/Binaries/ThirdParty/Open[VX]R/**/*.dll", "Engine/Binaries/ThirdParty/Oculus/**/*.dll"):
-        if any(path.name.lower() in plugins for path in game.glob(pattern)):
-            return True
-    return False
+    return any(path.name.lower() in plugins for pattern in patterns for path in game.glob(pattern))
+
+
+def report_anticheat(game):
+    names = [name for name in ("EasyAntiCheat", "BattlEye") if any(game.glob(name)) or any(game.glob("*/Binaries/*/" + name))]
+    if names:
+        print("Stearlight: this game includes " + " and ".join(names) +
+              "; protected online games may refuse to start here", flush=True)
 
 
 def prepare_vr_game(env, args, game):
@@ -431,12 +453,11 @@ def launch_flat_panel(entry, arguments, environment, appid):
     env.pop("MESA_VK_WSI_DEBUG", None)
     loader = "/opt/frame-gamescope/lib/ld-linux-aarch64.so.1"
     profile = env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0"
-    width, height = (960, 540) if profile else (1280, 720)
-    rate = "30" if profile and appid == "753640" else "60"
+    width, height, rate = panel(env, 30 if profile and appid == "753640" else 60)
     command = [loader, "--preload", "/opt/quest/libquest_socket.so:/usr/lib/aarch64-linux-gnu/libpipewire-0.3.so.0",
                "--library-path", "/opt/frame-gamescope/lib:/usr/lib/aarch64-linux-gnu",
                "/opt/frame-gamescope/bin/gamescope", "--backend", "openvr", "--expose-wayland",
-               "--xwayland-count", "1", "-w", str(width), "-h", str(height), "-W", str(width), "-H", str(height), "-r", rate,
+               "--xwayland-count", "1", "-w", str(width), "-h", str(height), "-W", str(width), "-H", str(height), "-r", str(rate),
                "--steam", "--virtual-connector-strategy", "SingleApplication",
                "--vr-overlay-key", "valve.steam.desktopgame." + appid,
                "--vr-app-overlay-key", "valve.steam.desktopgame",
@@ -569,6 +590,7 @@ def main():
         launcher = game / "DDLC.sh"
         if all(path.is_file() for path in (tool, launcher, game / "DDLC.py", game / "lib/linux-x86_64/DDLC")):
             os.execv(sys.executable, [sys.executable, str(tool), "run", str(launcher), *args[3:]])
+    apply_options(os.environ, appid)
     files = prepare_platform(platforms[-1].parent)
     source = dict(os.environ)
     if appid == "2370570":
@@ -576,11 +598,24 @@ def main():
     env = launch_environment(files, source)
     # Outer Wilds remains unsupported; see docs/outer-wilds-investigation.md.
     flat_unity = {"2530470": "Garden of Witches_Data", "753640": "OuterWilds_Data"}
-    if appid in flat_unity:
-        if env.get("STEARLIGHT_PROTON_GAMESCOPE") != "1":
+    install = env.get("STEAM_COMPAT_INSTALL_PATH")
+    # Steam also runs its own install scripts through Proton; those have no
+    # window and must not wait for a panel.
+    game = bool(install and appid not in {*flat_unity, "0", "667970", "2370570"}
+                and Path(args[0]).name == "proton"
+                and not any(Path(arg).name.lower() == "iscriptevaluator.exe" for arg in args))
+    vr = game and uses_vr(Path(install), appid, env)
+    flat = game and not vr
+    if (appid in flat_unity or flat) and env.get("STEARLIGHT_PROTON_GAMESCOPE") != "1":
+        if game:
+            report_anticheat(Path(install))
+        try:
             release_streaming_audio()
-            launch_flat_panel(entry, sys.argv[2:], env, appid)
-            return
+        except (OSError, RuntimeError) as error:
+            print(f"Stearlight: {error}; continuing the launch", file=sys.stderr)
+        launch_flat_panel(entry, sys.argv[2:], env, appid)
+        return
+    if appid in flat_unity:
         prepare_flat_unity_boot(Path(env["STEAM_COMPAT_INSTALL_PATH"]), flat_unity[appid])
         if appid == "753640" and env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0":
             prepare_outerwilds_textures(Path(env["STEAM_COMPAT_INSTALL_PATH"]))
@@ -598,8 +633,16 @@ def main():
             defaults = ("dxvk.numCompilerThreads = 2; dxgi.maxDeviceMemory = 1024; "
                         "dxgi.maxSharedMemory = 512; dxgi.maxFrameLatency = 1")
             env["DXVK_CONFIG"] = defaults + "; " + env.get("DXVK_CONFIG", "")
+    if flat and env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0":
+        env.setdefault("MALLOC_ARENA_MAX", "2")
+        # The GPU shares the headset's RAM. Report a modest budget so games
+        # choose textures that leave room for the dashboard.
+        defaults = ("dxvk.numCompilerThreads = 2; dxgi.maxDeviceMemory = 2048; "
+                    "dxgi.maxSharedMemory = 1024; dxgi.maxFrameLatency = 1")
+        env["DXVK_CONFIG"] = defaults + "; " + env.get("DXVK_CONFIG", "")
+    if appid in flat_unity or flat:
         env.setdefault("PROTON_USE_WINED3D", "0")
-        if appid == "2530470":
+        if flat or appid == "2530470":
             # Requires the payload's software-X11 PresentWait2 correction.
             env["MESA_VK_WSI_DEBUG"] = "sw,noshm"
         if appid == "753640":
@@ -638,17 +681,21 @@ def main():
         # startup process peak even when the existing prefix predates our defaults.
         overrides = "plugplay.exe=d;wevtsvc=d;winebus.sys=d;wineusb.sys=d;winebth.sys=d;winemenubuilder.exe=d;tabtip.exe=d;UnityCrashHandler64.exe=d"
         env["WINEDLLOVERRIDES"] = overrides + ";" + env.get("WINEDLLOVERRIDES", "")
-    install = env.get("STEAM_COMPAT_INSTALL_PATH")
-    if (install and appid not in {*flat_unity, "667970", "2370570"} and Path(args[0]).name == "proton"
-            and env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0" and uses_vr(Path(install))):
+    if vr and env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0":
+        report_anticheat(Path(install))
         prepare_vr_game(env, args, Path(install))
         print(f"Stearlight: VR profile for {appid}; OpenXR runtime {env.get('XR_RUNTIME_JSON', 'missing')}", flush=True)
     if appid in flat_unity:
-        width, height = (960, 540) if env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0" else (1280, 720)
+        width, height, _ = panel(env)
         graphics_thread = "-force-gfx-mt" if appid == "2530470" else "-force-gfx-direct"
         args += [graphics_thread, "-screen-fullscreen", "0", "-screen-width", str(width), "-screen-height", str(height)]
         if env.get("STEARLIGHT_QUEST_GAME_PROFILE", "1") != "0":
             args += ["-job-worker-count", "2"]
+    elif flat and any(Path(install).glob("*_Data/globalgamemanagers")):
+        width, height, _ = panel(env)
+        args += ["-screen-fullscreen", "0", "-screen-width", str(width), "-screen-height", str(height)]
+        if "-job-worker-count" not in args:
+            args += ["-job-worker-count", "3"]
     # The official Proton Python script still owns Wine, Steam identity,
     # per-game prefixes, and game exit. No extra supervisor is kept alive.
     if appid == "2370570":
@@ -661,7 +708,7 @@ def main():
         env["MESA_VK_WSI_DEBUG"] = "sw,noshm"
         # Retain Wine's desktop window: the settings swapchain requires it.
         env["WINEDLLOVERRIDES"] = "mountmgr.sys=d;nsiproxy.sys=d;ndis.sys=d;winebus.sys=d;winehid.sys=d;wineusb.sys=d;winebth.sys=d;winemenubuilder.exe=d;tabtip.exe=d;" + env.get("WINEDLLOVERRIDES", "")
-    if appid in {*flat_unity, "2370570"} and Path(args[0]).name == "proton":
+    if (flat or appid in {*flat_unity, "2370570"}) and Path(args[0]).name == "proton":
         exec_proton(args, env, Path(env["STEAM_COMPAT_DATA_PATH"]))
     elif Path(args[0]).name == "proton":
         foveation = "/opt/quest/with-fixed-foveation"
