@@ -64,6 +64,8 @@ python post_process/quest/quest-tool.py update
 `games` lists installed app IDs. `logs` saves a game's logs and explains known
 problems. `set` changes the 2D panel or forces `mode=vr` or `mode=flat`; leave a
 value empty, such as `fps=`, to clear it, and use `default` for every game.
+`debug=1` records Windows and OpenXR errors for the next launches; turn it off
+afterwards because it slows loading.
 `update` installs this checkout's game launchers without rebuilding the APK.
 
 ## Make text easier to read

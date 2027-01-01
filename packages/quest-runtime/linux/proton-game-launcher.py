@@ -378,6 +378,10 @@ def launch_environment(files, environment):
     env["PROTON_NO_ESYNC"] = env["PROTON_NO_FSYNC"] = "1"
     # Mono creates many handled exceptions during startup. Wine's default
     # Proton trace writes tens of megabytes for these under PRoot.
+    if env.get("STEARLIGHT_GAME_DEBUG") == "1":
+        # Show why a game stops, without the per-exception trace.
+        env.setdefault("WINEDEBUG", "fixme-all,err+all,warn+openxr,+loaddll")
+        env.setdefault("XR_LOADER_DEBUG", "all")
     env.setdefault("WINEDEBUG", "-all")
     env.setdefault("PROTON_LOG", "-fex")
     env.setdefault("PROTON_LOG_DIR", "/tmp")
@@ -591,6 +595,8 @@ def main():
         if all(path.is_file() for path in (tool, launcher, game / "DDLC.py", game / "lib/linux-x86_64/DDLC")):
             os.execv(sys.executable, [sys.executable, str(tool), "run", str(launcher), *args[3:]])
     apply_options(os.environ, appid)
+    # Lets quest-tool.py tell this launch's game logs from older ones.
+    print(f"Stearlight: starting {appid} at {int(time.time())}", flush=True)
     files = prepare_platform(platforms[-1].parent)
     source = dict(os.environ)
     if appid == "2370570":

@@ -464,6 +464,12 @@ with open(sys.argv[2], "w") as log:
             self.assertTrue(vr("1", {"STEARLIGHT_GAME_MODE": "vr"}))
             self.assertFalse(vr("2", {"STEARLIGHT_GAME_MODE": "flat"}))
 
+    def test_debug_setting_reports_wine_errors(self):
+        self.assertEqual(launcher.launch_environment(Path("/runtime"), {})["WINEDEBUG"], "-all")
+        debug = launcher.launch_environment(Path("/runtime"), {"STEARLIGHT_GAME_DEBUG": "1"})
+        self.assertIn("err+all", debug["WINEDEBUG"])
+        self.assertEqual(debug["XR_LOADER_DEBUG"], "all")
+
     def test_proton_uses_steamvr_openxr_runtime_unless_overridden(self):
         runtime = "/opt/steamvr/steamxr_linuxarm64.json"
         with patch.object(Path, "is_file", return_value=True):

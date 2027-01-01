@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -59,13 +60,34 @@ class QuestToolTest(unittest.TestCase):
         self.assertEqual(tool.games(self.quest), [("10", "Apple Game", False), ("20", "Zelda Like", True)])
 
     def test_logs_explain_known_failures(self):
-        self.put(f"{tool.STEAM}/logs/compat_log.txt", "AppID 5 uses lepton-stable\n")
         output = self.root / "logs"
-        self.assertIn("Android version", tool.save_logs(self.quest, "5", output)[0])
-        self.assertIn("Proton never started", tool.save_logs(self.quest, "6", output)[0])
-        self.put("files/tmp/quest-proton-5.log", "Failed to initialize Wine helper buffer\n")
-        self.assertIn("anti-cheat", tool.save_logs(self.quest, "5", output)[0])
-        self.assertTrue((output / "proton.log").is_file())
+        game = f"{tool.STEAM}/steamapps/common/Some Game"
+        logs = lambda: " ".join(tool.save_logs(self.quest, "5", output))
+        self.assertIn("not installed", logs())
+        self.put(f"{tool.STEAM}/steamapps/appmanifest_5.acf", '"AppState" { "appid" "5" "installdir" "Some Game" }')
+        self.put(game + "/game.apk", "")
+        self.assertIn("Android version", logs())
+        self.put(game + "/Some Game.exe", "")
+        self.assertIn("No Proton version is selected", logs())
+        self.put(f"{tool.STEAM}/config/config.vdf",
+                 '"token" "private" "CompatToolMapping" { "50" { "name" "other" } "5" { "name" "proton_11-arm64" } }')
+        runtime = f"{tool.STEAM}/steamapps/common/SteamLinuxRuntime_4-arm64/_v2-entry-point"
+        self.put(runtime, "original")
+        self.assertIn("not yet adapted", logs())
+        self.put(runtime, "# quest-proton-runtime-entry")
+        self.assertIn("proton_11-arm64", logs())
+        self.put("files/tmp/quest-proton-5.log", "Stearlight: starting 5 at 1000\n")
+        player = f"{tool.STEAM}/steamapps/compatdata/5/pfx/drive_c/users/steamuser/AppData/LocalLow/Some Studio/Some Game/Player.log"
+        self.put(player, "XR_ERROR_RUNTIME_UNAVAILABLE")
+        os.utime(self.root / player, (999, 999))
+        self.assertIn("no Unity log", logs())
+        self.assertFalse((output / "game.log").exists())
+        os.utime(self.root / player, (1001, 1001))
+        self.assertIn("through OpenXR", logs())
+        self.assertEqual((output / "game.log").read_text(), "XR_ERROR_RUNTIME_UNAVAILABLE")
+        self.put("files/tmp/quest-proton-5.log", "Stearlight: starting 5 at 1000\nFailed to initialize Wine helper buffer\n")
+        self.assertIn("anti-cheat", logs())
+        self.assertNotIn("private", "".join(path.read_text() for path in output.iterdir()))
 
 
 if __name__ == "__main__":
