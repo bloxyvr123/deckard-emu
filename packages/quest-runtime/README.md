@@ -652,8 +652,8 @@ and libXext development headers. Create a
 Python environment with `build_files/quest/requirements.txt`. Mesa's code
 generators also need those Python modules visible to the Python interpreter
 selected by Meson. Install the Linux Android NDK as well; it compiles the
-patched PRoot and its matching loader from the same pinned source against the
-Termux talloc headers/library. No prebuilt Termux PRoot package is required.
+patched PRoot, its matching loader and talloc from pinned sources. No prebuilt
+Termux PRoot or talloc package is required.
 
 The workflow lists the full Ubuntu package prerequisites. In particular,
 install `python3-mako python3-yaml python3-packaging python3-venv libvulkan-dev`;

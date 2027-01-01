@@ -567,8 +567,10 @@ def main():
     android_cc = args.android_ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
     run(android_cc, "-O2", "-fPIE", "-pie", "-Wall", "-Wextra", "-Werror",
         REPO / "packages/quest-runtime/app/src/main/cpp/chroot_session.c", "-o", jni / "libquest_chroot.so")
-    for source, name in [("lib/libtalloc.so.2.5.0", "libtalloc.so"), ("lib/libandroid-shmem.so", "libandroid-shmem.so")]:
-        shutil.copyfile(prefix / source, jni / name)
+    run(sys.executable, REPO / "build_files/quest/build-talloc.py",
+        "--archive", fetch(LOCK["sources"]["talloc"], downloads), "--compiler", android_cc, "--prefix", prefix)
+    for name in ("libtalloc.so", "libandroid-shmem.so"):
+        shutil.copyfile(prefix / "lib" / name, jni / name)
     run(sys.executable, REPO / "build_files/quest/build-proot.py",
         "--archive", fetch(LOCK["sources"]["proot"], downloads), "--prefix", prefix,
         "--android-ndk", args.android_ndk.resolve(), "--output", jni / "libproot_exec.so",

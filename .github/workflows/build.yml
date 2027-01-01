@@ -87,7 +87,7 @@ jobs:
           sudo rm -rf /opt/ghc /usr/share/dotnet
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu gcc-x86-64-linux-gnu g++-x86-64-linux-gnu \
-            cmake ninja-build pkg-config bison flex glslang-tools zlib1g-dev patchelf ffmpeg zstd libvulkan-dev \
+            cmake ninja-build pkg-config bison flex gawk glslang-tools zlib1g-dev patchelf ffmpeg zstd libvulkan-dev \
             libdbus-1-dev libdrm-dev libpam0g-dev libglvnd-dev libx11-dev libx11-xcb-dev libxext-dev \
             libxrandr-dev libxxf86vm-dev libxcb-glx0-dev libxcb-shm0-dev libxcb-dri2-0-dev libxcb-dri3-dev \
             libxcb-randr0-dev libxcb-render0-dev libxcb-shape0-dev libxrender-dev \
